@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HMPC irrigation robot simulator</title>
+<meta name="claude:search" content="A 3D simulator of a solar irrigation rover that surveys a small field, plans its watering with hierarchical model predictive control, and drives bed by bed. You change the crop, soil, weather, battery and controller settings, throw rain or clouds at it, and compare it with a timer, a moisture threshold and a fixed MPC system. Also known as a farm robot or field robot simulation.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+  <section id="stage" aria-label="3D field view">
+    <canvas id="view" tabindex="0" aria-label="3D view of the field. Drag to look around, scroll to zoom, click a cell to inspect it."></canvas>
+    <header>
+      <h1>HMPC irrigation robot</h1>
+      <p id="status" aria-live="polite">Loading the field</p>
+      <dl id="gauges"><div><dt>Flow</dt><dd id="gQ">0</dd></div><div><dt>Battery</dt><dd id="gB">0</dd></div><div><dt>Sun</dt><dd id="gS">0</dd></div><div><dt>Soil</dt><dd id="gM">0</dd></div></dl>
+    </header>
+    <div id="views" role="group" aria-label="Camera">
+      <button data-view="field" aria-pressed="true">Field</button><button data-view="follow">Follow</button><button data-view="map">Above</button><button id="heat" aria-pressed="false">Moisture map</button>
+    </div>
+    <div id="poke" role="group" aria-label="Disturb the system">
+      <button data-poke="cloud">Send a cloud</button><button data-poke="rain">Make it rain</button><button data-poke="probe" aria-pressed="false">Break the probe</button><button data-poke="clog" aria-pressed="false">Clog the filter</button>
+    </div>
+    <div id="cell" hidden></div>
+    <div id="tour" hidden role="dialog" aria-label="Guided tour"><h2 id="tourT"></h2><p id="tourP"></p><div><button id="tourX" class="quiet">Close</button><span id="tourN"></span><button id="tourB" class="quiet">Back</button><button id="tourF" class="go">Next</button></div></div>
+    <p id="nogl" hidden>This browser could not start 3D graphics. The charts, settings and results still work.</p>
+  </section>
+
+  <section id="time" aria-label="Timeline">
+    <div id="bar">
+      <button id="play" class="go" aria-label="Pause">Pause</button>
+      <output id="clock">Day 1, 05:40</output>
+      <label for="speed">Speed <select id="speed"><option value="1">1× (real time)</option><option value="20">20×</option><option value="60" selected>60×</option><option value="300">300×</option><option value="1800">1800×</option></select></label>
+      <label class="check"><input type="checkbox" id="skip" checked> Skip quiet hours</label>
+      <span class="gap"></span>
+      <button id="end">Run to the end</button><button id="restart">Restart</button>
+    </div>
+    <canvas id="chart" aria-label="Sun, rain, flow and soil moisture over the run. Click to jump to a time."></canvas>
+    <p id="legend"></p>
+  </section>
+
+  <aside>
+    <nav role="tablist" aria-label="Panels">
+      <button role="tab" data-tab="setup" id="t-setup" aria-controls="p-setup" aria-selected="true">Customize</button>
+      <button role="tab" data-tab="brain" id="t-brain" aria-controls="p-brain">Brain</button>
+      <button role="tab" data-tab="pump" id="t-pump" aria-controls="p-pump">Pump</button>
+      <button role="tab" data-tab="score" id="t-score" aria-controls="p-score">Results</button>
+      <button role="tab" data-tab="how" id="t-how" aria-controls="p-how">How it works</button>
+    </nav>
+    <div class="panel" role="tabpanel" id="p-setup" aria-labelledby="t-setup">
+      <button id="startTour" class="go wide">Take the 2-minute tour</button>
+      <h2>Start from a scenario</h2><div id="presets"></div>
+      <p id="warn" hidden></p>
+      <form id="form" onsubmit="return false"></form>
+      <div class="row"><button id="copySetup">Copy this setup</button><button id="reset">Reset all</button></div>
+      <p class="note" id="copied" aria-live="polite"></p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-brain" aria-labelledby="t-brain" hidden>
+      <h2 id="brainT">What it plans to do next</h2><p id="brainP"></p>
+      <canvas id="plan" aria-label="Planned pumping for the next 24 hours with expected sun and rain"></canvas><p class="keys"><span><i style="background:var(--robot)"></i>Pumping</span><span><i style="background:var(--sun)"></i>Expected sun</span><span><i style="background:var(--water)"></i>Likely rain</span><span><i style="background:var(--ink)"></i>Shortfall below target</span></p>
+      <h2>What it believes, and what is true</h2>
+      <div class="maps"><figure><div class="grid" id="mapB"></div><figcaption>Robot’s estimate</figcaption></figure><figure><div class="grid" id="mapT"></div><figcaption>Actual soil</figcaption></figure></div>
+      <p class="note" id="mapN"></p>
+      <h2>Tune the brain</h2><form id="formBrain" onsubmit="return false"></form>
+    </div>
+    <div class="panel" role="tabpanel" id="p-pump" aria-labelledby="t-pump" hidden>
+      <h2>Hold the flow when the sun drops out</h2><p>This runs the pump motor in 0.1 ms steps. A cloud pulls the supply voltage down; the controller has to keep the flow steady.</p>
+      <div class="chips" id="labs" role="group" aria-label="Test"><button data-lab="sag" aria-pressed="true">Passing cloud</button><button data-lab="start">Cold start</button><button data-lab="clog">Filter clogs</button></div>
+      <canvas id="motor" aria-label="Pump flow for three controllers"></canvas><p id="motorL" class="keys"></p>
+      <p id="motorP"></p><form id="formPump" onsubmit="return false"></form>
+    </div>
+    <div class="panel" role="tabpanel" id="p-score" aria-labelledby="t-score" hidden>
+      <h2 id="scoreT">Same field, same weather, four controllers</h2><p id="scoreP"></p><div id="score"></div>
+      <h2>Soil at this moment</h2><div class="maps four" id="maps4"></div>
+      <div class="row"><button id="csv">Copy results as CSV</button></div><p class="note" id="csvN" aria-live="polite"></p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-how" aria-labelledby="t-how" hidden>
+      <h2>Three layers, three clocks</h2>
+      <ol id="layers">
+        <li><b>Supervisor, every 15 minutes</b><p>Estimates crop water use with FAO-56 Penman-Monteith, looks 24 hours ahead and chooses how much to pump and when. It trades dry soil against the cost of pumping in weak sun, and leaves room for likely rain.</p></li>
+        <li><b>Mission, every second</b><p>Spends that water budget. It picks the bed that needs water most, drives to the far end and waters on the way back, so the hose never crosses wet soil. Driving speed sets the depth.</p></li>
+        <li><b>Pump and wheels, every millisecond</b><p>A feedforward plus PI controller holds the flow. Dividing by the measured supply voltage cancels a cloud before the flow can sag.</p></li>
+      </ol>
+      <h2>What is simplified</h2>
+      <ul><li>Soil is one 0.5 m layer per cell, 25 cells of 2 m × 2 m. Water does not move between cells.</li><li>“Rain look-ahead” reads the simulated weather and scales it by your reliability setting. A real rover would need a barometer trend or a forecast feed.</li><li>The rover, its battery draw and the soil patchiness are design assumptions. Nothing here has been measured on hardware.</li><li>The fixed systems get perfectly even sprinklers, which flatters them.</li></ul>
+      <h2>Where it comes from</h2><p>The controller is from Yashwanth Gowda’s paper on hierarchical MPC for solar irrigation, with the pump controller from MAE 506. The paper’s system is the “Paper HMPC” line in every chart. The rover, the 24-hour planner and the voltage compensation are upgrades.</p>
+    </div>
+  </aside>
+</main>
+<script src="js/vendor/three-0.159.0.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

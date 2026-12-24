@@ -1,0 +1,17 @@
+scenario,controller,water_L,energy_Wh,soil_gain_L,lost_L,crop_water_met_pct,evenness_pct,driest_cell_pct,dry_hours
+"Paper day, 1 day",timer,7200.00,453.53,6600.86,840.07,94.99,98.54,32.09,9.56
+"Paper day, 1 day",threshold,2872.50,180.94,3100.89,0.86,99.27,96.98,24.41,7.27
+"Paper day, 1 day",paper,3144.00,201.04,3370.20,2.58,99.44,97.05,24.94,7.02
+"Paper day, 1 day",robot,2741.62,269.88,2965.76,4.14,99.63,97.46,24.37,6.71
+"Patchy field with a 12 mm storm, 3 days",timer,21600.00,1360.59,10539.89,11385.76,98.01,99.62,40.58,8.57
+"Patchy field with a 12 mm storm, 3 days",threshold,2977.50,187.55,3173.72,126.62,98.33,94.83,23.27,10.67
+"Patchy field with a 12 mm storm, 3 days",paper,3563.00,235.63,3623.58,255.58,99.08,95.39,24.25,8.85
+"Patchy field with a 12 mm storm, 3 days",robot,3078.80,375.74,3341.22,47.21,99.81,97.87,25.23,6.07
+"Hot and dry, 7 days",timer,50400.00,3174.72,10615.96,36742.15,99.25,99.88,41.13,9.61
+"Hot and dry, 7 days",threshold,5407.50,340.62,2352.20,1.20,99.64,96.64,22.83,10.49
+"Hot and dry, 7 days",paper,6003.00,446.62,2940.52,4.35,99.78,96.79,23.95,7.23
+"Hot and dry, 7 days",robot,5678.91,858.09,2616.37,3.56,99.80,98.56,24.31,6.73
+"Clay with a 25 mm/h cloudburst, 3 days",timer,21600.00,1360.59,11051.01,13421.40,99.25,99.95,47.89,7.87
+"Clay with a 25 mm/h cloudburst, 3 days",threshold,2407.50,151.65,3591.73,1682.59,99.88,97.77,31.41,6.12
+"Clay with a 25 mm/h cloudburst, 3 days",paper,2965.50,187.00,3933.10,1899.10,99.90,97.89,32.04,6.02
+"Clay with a 25 mm/h cloudburst, 3 days",robot,2196.72,321.28,3442.12,1620.86,99.95,98.15,31.45,5.53
