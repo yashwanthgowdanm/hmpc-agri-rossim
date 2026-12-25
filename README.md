@@ -78,6 +78,10 @@ How to read this fairly:
 | `docs/HARDWARE.md` | Parts, wiring, and the order to build and test in |
 | `tools/` | Benchmark and video renderer |
 
+## MATLAB version
+
+[`matlab/`](matlab/) holds the original MATLAB simulation of the hierarchical MPC irrigation controller, with the paper and result plots. Start with `Run_Simulation_Main.m`. It has [its own README](matlab/README.md).
+
 ## Run the checks
 
 ```bash
